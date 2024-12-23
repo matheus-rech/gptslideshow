@@ -67,7 +67,6 @@ func main() {
 			time.Sleep(1 * time.Second)
 			continue
 		}
-		slideNumber := 0
 		for slide := range p.Slides() {
 			// BUG for an unknown reason (yet) sometimes the slides seems to be garbage collected
 			if slide == nil {
@@ -77,8 +76,6 @@ func main() {
 				if element.Shape != nil && element.Shape.Text != nil {
 					// Extract text content from shapes
 					textContent := extractTextFromShape(element.Shape.Text)
-					fmt.Printf("## Slide %v\n\n%v", slideNumber, textContent)
-					slideNumber++
 					switch {
 					case strings.Contains(textContent, "@dalle"):
 						textContent = strings.ReplaceAll(textContent, "@dalle", "")
@@ -141,6 +138,11 @@ func main() {
 						}
 
 					case strings.Contains(textContent, "@gemini"):
+						if strings.Contains(textContent, "@context") {
+							textContent = strings.ReplaceAll(textContent, "@context", "")
+							context, _ := p.GetAllContentMD(ctx)
+							textContent = textContent + "\n\nUse the following context:\n" + context
+						}
 						err := p.UpdateFromAI(ctx, vertexAIClient, element.ObjectId, textContent, "@gemini")
 						if err != nil {
 							log.Println(err)
